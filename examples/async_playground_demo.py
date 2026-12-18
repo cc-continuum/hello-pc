@@ -21,11 +21,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PS1 = os.path.join(HERE, "playground_app.ps1")
 
 
-def find_ref(name):
-    r = call("find", value=name, by="name", limit=1)
-    if r.get("count"):
-        return r["hits"][0]["ref"]
-    return None
+def find_ref(name, ctrl_type=None):
+    """Exact name match (fuzzy=False); optionally keep only one control type.
+
+    Do NOT use fuzzy matching here: "Search" would hit the SearchKeyword text
+    box first, and "Error" would hit the sidebar "Errors" button first.
+    """
+    r = call("find", value=name, by="name", fuzzy=False, limit=10)
+    hits = r.get("hits", [])
+    if ctrl_type:
+        hits = [h for h in hits if ctrl_type.lower() in (h.get("type") or "").lower()]
+    return hits[0]["ref"] if hits else None
 
 
 def main():
@@ -51,10 +57,10 @@ def main():
         call("window", ref=win_ref, op="focus")
         time.sleep(0.3)
 
-        btn_search = find_ref("Search")
-        btn_save = find_ref("Save")
-        btn_reset = find_ref("Reset")
-        btn_err = find_ref("Error")
+        btn_search = find_ref("Search", "Button")
+        btn_save = find_ref("Save", "Button")
+        btn_reset = find_ref("Reset", "Button")
+        btn_err = find_ref("Error", "Button")
 
         print("=== A. observe=True WITHOUT expect (1200ms async Search) ===")
         r_old = call("click", ref=btn_search, observe=True, timeout=2.5)
