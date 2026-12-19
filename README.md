@@ -108,6 +108,43 @@ print(res["changed"])   # compact net diff lines (+ / - / ~)
   python -m unittest discover -s tests -v
   ```
 
+### Command Line (CLI)
+
+Every action is reachable from a shell — handy for agents that can run commands but do not speak MCP:
+
+```bash
+python -m hello_pc windows
+python -m hello_pc find value=Save limit=3
+python -m hello_pc click ref=e3 observe=true expect=Saved timeout=3
+python -m hello_pc actions          # list all actions and their signatures
+```
+
+Values are parsed by type: `true`/`false` → bool, `5` → int, `3.0` → float, `[1,2,3]` → list, everything else stays a string.
+
+### MCP Server
+
+`hello-pc` ships an MCP server (stdio) that exposes the whole hand as **one tool**, `hello_pc(action, params)`:
+
+```bash
+pip install -e ".[mcp]"
+python -m hello_pc.mcp_server
+```
+
+Client config (Claude Desktop / Cursor / any MCP host):
+
+```json
+{
+  "mcpServers": {
+    "hello-pc": {
+      "command": "python",
+      "args": ["-m", "hello_pc.mcp_server"]
+    }
+  }
+}
+```
+
+After installation you can also use the console script `hello-pc-mcp`. The tool description lists all 23 actions and their parameters; read-only (eyes) and mutating (hands) actions are named separately so a host permission gate can allow the eyes first.
+
 ---
 
 ## Action Reference

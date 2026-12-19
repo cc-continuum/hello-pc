@@ -27,5 +27,12 @@ dependencies = [
     "Pillow>=10.0.0",
 ]
 
+[project.optional-dependencies]
+mcp = ["mcp>=1.0"]
+
+[project.scripts]
+hello-pc = "hello_pc.hands:main"
+hello-pc-mcp = "hello_pc.mcp_server:main"
+
 [tool.setuptools.packages.find]
 include = ["hello_pc*"]

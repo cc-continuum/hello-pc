@@ -1209,16 +1209,62 @@ def call(action, **kw):
     return fn(**kw)
 
 
-if __name__ == "__main__":
+# ── 命令行入口 ────────────────────────────────────────────────────────
+def _cli_value(v):
+    """CLI 参数都是字符串：true/false→bool，整数→int，小数→float，[...]/{...}→json，其余原样。"""
+    low = v.strip().lower()
+    if low == "true":
+        return True
+    if low == "false":
+        return False
+    if low in ("none", "null"):
+        return None
+    if v[:1] in "[{":
+        import json
+        try:
+            return json.loads(v)
+        except Exception:
+            return v
+    try:
+        return int(v)
+    except ValueError:
+        pass
+    try:
+        return float(v)
+    except ValueError:
+        pass
+    return v
+
+
+def main(argv=None):
+    """python -m hello_pc.hands <action> [key=value ...]
+
+    Examples:
+        python -m hello_pc.hands windows
+        python -m hello_pc.hands find value=保存 limit=3
+        python -m hello_pc.hands click ref=e3 observe=true expect=已保存 timeout=3
+        python -m hello_pc.hands actions          # list actions + signatures
+        python -m hello_pc.hands selftest
+    """
     import sys
     import json
-    args = sys.argv[1:]
+    import inspect
+
+    args = list(sys.argv[1:] if argv is None else argv)
     act = args[0] if args else "selftest"
     kw = {}
     for a in args[1:]:
         if "=" in a:
             k, v = a.split("=", 1)
-            kw[k] = v
+            kw[k] = _cli_value(v)
+    if act in ("actions", "help", "-h", "--help"):
+        for name in sorted(_ACTIONS):
+            try:
+                sig = str(inspect.signature(_ACTIONS[name]))
+            except Exception:
+                sig = "()"
+            print("%-11s %s" % (name, sig))
+        return
     if act == "selftest":
         print(json.dumps(screenshot(name="selftest"), ensure_ascii=False))
         w = windows()
@@ -1226,5 +1272,9 @@ if __name__ == "__main__":
         f = find(kw.get("q", "VSCode"))
         print("find:", f.get("count"), "secs", f.get("secs"),
               [h["name"][:30] for h in f.get("hits", [])][:5])
-    else:
-        print(json.dumps(call(act, **kw), ensure_ascii=False)[:2000])
+        return
+    print(json.dumps(call(act, **kw), ensure_ascii=False, default=str))
+
+
+if __name__ == "__main__":
+    main()

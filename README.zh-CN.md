@@ -108,6 +108,43 @@ print(res["changed"])   # 精简的净 diff 行（+ / - / ~）
   python -m unittest discover -s tests -v
   ```
 
+### 命令行（CLI）
+
+每个动作都能在 shell 里直接调——给那些能跑命令、但不走 MCP 的 agent 用：
+
+```bash
+python -m hello_pc windows
+python -m hello_pc find value=保存 limit=3
+python -m hello_pc click ref=e3 observe=true expect=已保存 timeout=3
+python -m hello_pc actions          # 列出全部动作与参数签名
+```
+
+参数值按类型推断：`true`/`false` → bool，`5` → int，`3.0` → float，`[1,2,3]` → list，其余保持字符串。
+
+### MCP 接入
+
+仓库自带一个 MCP server（stdio），把整只手包成**一个工具** `hello_pc(action, params)`：
+
+```bash
+pip install -e ".[mcp]"
+python -m hello_pc.mcp_server
+```
+
+客户端配置（Claude Desktop / Cursor / 任何 MCP 宿主）：
+
+```json
+{
+  "mcpServers": {
+    "hello-pc": {
+      "command": "python",
+      "args": ["-m", "hello_pc.mcp_server"]
+    }
+  }
+}
+```
+
+装好后也可以直接用命令 `hello-pc-mcp`。工具说明里列了全部 23 个动作与参数；只读（眼）和动手（手）分开列，方便宿主权限门控先放眼。
+
 ---
 
 ## 动作列表
